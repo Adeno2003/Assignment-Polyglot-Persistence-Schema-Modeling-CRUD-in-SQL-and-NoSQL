@@ -57,7 +57,7 @@ Requires Python 3.10+ with pip, and Docker with Compose or an existing MongoDB 7
 python -m venv .venv
 ```
 
-Activate with `source .venv/bin/activate` on macOS/Linux, or `..venv\Scripts\Activate.ps1` in Windows PowerShell. Then run:
+Activate with `source .venv/bin/activate` on macOS/Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Then run:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -102,7 +102,7 @@ python qa.py all
 | MongoDB create, list and get using one document lookup for a project, rename, atomic task update, and delete | Passed |
 | Empty and overlong input, malformed IDs, missing tasks, and deleted projects | Passed via HTTP on both engines |
 | Terminal and connection handling | API logs inspected during QA. SQLite connections close per operation. MongoDB reuses one client pool and closes it on shutdown. |
-| Browser DevTools | Live Network inspection steps are in the walkthrough. |
+| Browser DevTools | Passed in headless Chromium for both engines (400, 201, 200, 204, 404). The walkthrough includes the live DevTools steps. |
 | Responsive UI | N/A for API-only demo |
 
 See the [recording script and submission template](docs/video-walkthrough.md).
