@@ -34,25 +34,24 @@ def sql_constraints(db):
         with db.connect() as connection:
             connection.execute("INSERT INTO tasks VALUES (?, ?, ?, ?, ?)", invalid_task)
     except sqlite3.IntegrityError as error:
+        assert "FOREIGN KEY constraint failed" in str(error), error
         print(f"Orphan rejected by SQLite: {error}")
     else:
         raise AssertionError("SQLite accepted an orphan")
 
     parent_id = str(uuid4())
-    task_id = str(uuid4())
+    date = "2026-01-01"
     try:
+        db.create({"id": parent_id, "name": "Rollback demo", "created_at": date, "tasks": [
+            {"id": str(uuid4()), "title": "Valid task", "done": False, "created_at": date},
+            {"id": str(uuid4()), "title": "", "done": False, "created_at": date},
+        ]})
+    except sqlite3.IntegrityError as error:
+        assert "CHECK constraint failed" in str(error), error
+        assert db.read(parent_id) is None
         with db.connect() as connection:
-            connection.execute("INSERT INTO projects VALUES (?, ?, ?)",
-                               (parent_id, "Rollback demo", "2026-01-01"))
-            connection.execute("INSERT INTO tasks VALUES (?, ?, ?, ?, ?)",
-                               (task_id, parent_id, "Valid task", 0, "2026-01-01"))
-            connection.execute("INSERT INTO tasks VALUES (?, ?, ?, ?, ?)",
-                               (str(uuid4()), parent_id, "", 0, "2026-01-01"))
-    except sqlite3.IntegrityError:
-        with db.connect() as connection:
-            assert db.read(parent_id) is None
             assert connection.execute(
-                "SELECT COUNT(*) FROM tasks WHERE id = ?", (task_id,)
+                "SELECT COUNT(*) FROM tasks WHERE project_id = ?", (parent_id,)
             ).fetchone()[0] == 0
         print("SQLite rolled back both the project and its first task")
     else:
@@ -112,7 +111,7 @@ def main():
                        JOIN tasks t ON t.project_id = p.id WHERE p.id = ?""",
                     (project_id,),
                 ).fetchall()
-                print("SQLite CLI joined rows:", [dict(row) for row in rows])
+                print("SQLite joined rows (bound project ID):", [dict(row) for row in rows])
                 assert len(rows) == 1 and rows[0]["done"] == 1
 
         def verify_cascade(project_id):
@@ -134,7 +133,7 @@ def main():
             def show_mongo(project_id):
                 document = projects.find_one({"_id": project_id})
                 assert document["tasks"][0]["done"] is True
-                print("MongoDB CLI document from one find_one:")
+                print("MongoDB document from one find_one:")
                 print(json.dumps(document, indent=2))
 
             def verify_delete(project_id):
